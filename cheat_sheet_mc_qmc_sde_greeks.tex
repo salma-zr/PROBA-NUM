@@ -1,0 +1,221 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=9mm]{geometry}
+\usepackage{microtype}
+\usepackage{multicol}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\pagestyle{empty}
+
+% --- compact layout ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlist[itemize]{leftmargin=*,nosep,topsep=1pt,partopsep=0pt,parsep=0pt,itemsep=0.5pt}
+\setlist[itemize,2]{leftmargin=1.4em}
+\setlist[itemize,3]{leftmargin=1.8em}
+\setlist[itemize,4]{leftmargin=2.2em}
+
+% --- notation ---
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Pbb}{\mathbb{P}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\Corr}{\mathrm{Corr}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\dto}{\Rightarrow}
+
+\begin{document}
+\small
+\begin{center}
+{\Large \textbf{MC / QMC / SDE / Greeks --- Exam Cheat Sheet (LaTeX)}}\\
+\vspace{1mm}
+{\footnotesize Generated from \texttt{proba\_num\_poly.pdf} (repo) + standard formulas}
+\end{center}
+
+\begin{multicols}{2}
+
+\section*{A. Probability \& inequalities}
+\begin{itemize}
+  \item \textbf{LOTUS}:
+  \begin{itemize}
+    \item $X\sim P_X$: $\E[g(X)] = \int g(x)\,P_X(dx)$
+    \item density $f_X$: $\E[g(X)] = \int_{\R^d} g(x) f_X(x)\,dx$
+  \end{itemize}
+  \item \textbf{Jensen}: convex $\varphi$: $\varphi(\E[X])\le \E[\varphi(X)]$; concave $\ge$
+  \item \textbf{Cauchy--Schwarz}: $|\E[XY]|\le \sqrt{\E[X^2]\E[Y^2]}$
+  \item \textbf{Markov}: $X\ge 0$: $\Pbb(X\ge a)\le \E[X]/a$
+  \item \textbf{Chebyshev}: $\Pbb(|X-\mu|\ge a)\le \Var(X)/a^2$
+  \item \textbf{Hoeffding} (bounded, indep $X_i\in[a_i,b_i]$):
+  \[
+    \Pbb(\bar X-\E[X]\ge t)\le \exp\!\Big(-\frac{2n^2t^2}{\sum_i(b_i-a_i)^2}\Big).
+  \]
+  \item \textbf{LLN (SLLN)}: i.i.d., $\E|X|<\infty$: $\bar X_n\to \E[X]$ a.s.
+  \item \textbf{CLT}: i.i.d., $\E[X]=\mu$, $\Var(X)=\sigma^2<\infty$: $\sqrt n(\bar X_n-\mu)\dto \N(0,\sigma^2)$
+  \item \textbf{Delta-method}: $\sqrt n(\hat\theta_n-\theta)\dto \N(0,\Sigma)$, $g\in C^1$:
+  \[
+    \sqrt n\big(g(\hat\theta_n)-g(\theta)\big)\dto \N\big(0,\nabla g(\theta)^\top \Sigma \nabla g(\theta)\big).
+  \]
+\end{itemize}
+
+\section*{B. Random variable simulation}
+\begin{itemize}
+  \item \textbf{Inverse-CDF}: $U\sim U(0,1)$, $X=F^{-1}(U)$, $F^{-1}(u)=\inf\{x:F(x)\ge u\}$.
+  \item \textbf{Accept--reject}: target $p\propto f$, proposal $g$, $f\le c g$.
+  \begin{itemize}
+    \item sample $Y\sim g$, $U\sim U(0,1)$; accept if $U\le f(Y)/(c g(Y))$
+    \item $\Pbb(\text{acc})=1/c$; expected trials $=c$
+  \end{itemize}
+  \item \textbf{Box--Muller}: $U_1,U_2\sim U(0,1)$ i.i.d.,
+  \[
+  Z_1=\sqrt{-2\ln U_1}\cos(2\pi U_2),\quad Z_2=\sqrt{-2\ln U_1}\sin(2\pi U_2).
+  \]
+  \item \textbf{Gaussian copula}: $Z\sim \N(0,\Sigma)$, $U_i=\Phi(Z_i)$, $X_i=F_i^{-1}(U_i)$
+  \item \textbf{Conditioning}: $\E[\varphi(X)]=\E[\E(\varphi(X)\mid Y)]$
+  \item \textbf{Mixtures}: $X\sim \sum_k p_k P_k$: $K\sim \mathrm{Cat}(p_k)$ then $X\sim P_K$
+\end{itemize}
+
+\section*{C. Monte Carlo basics}
+\begin{itemize}
+  \item \textbf{Estimator}: $m=\E[X]$, i.i.d. $X_1,\dots,X_M$:
+  \[
+    \hat m_M=\frac1M\sum_{i=1}^M X_i,\qquad \Var(\hat m_M)=\Var(X)/M.
+  \]
+  \item \textbf{Bias/Var/MSE/RMSE}: $\mathrm{Bias}(\hat m)=\E[\hat m]-m$,
+  $\mathrm{MSE}=\mathrm{Bias}^2+\Var(\hat m)$, $\mathrm{RMSE}=\sqrt{\mathrm{MSE}}$.
+  \item \textbf{CLT + CI}: $\sqrt M(\hat m_M-m)\dto \N(0,\sigma^2)$; CI:
+  \[
+    \hat m_M \pm z_{1-\alpha/2}\,\hat\sigma_M/\sqrt M.
+  \]
+  \item \textbf{Complexity}: unbiased $\Rightarrow M=\Theta(\varepsilon^{-2})$ for RMSE $\varepsilon$.
+  \item \textbf{Optimal allocation (strata)}: strata $h$: prob $p_h$, within-std $\sigma_h$, samples $m_h$:
+  \[
+    \Var(\hat m)=\sum_h \frac{p_h^2\sigma_h^2}{m_h},\qquad m_h \propto p_h\sigma_h.
+  \]
+\end{itemize}
+
+\section*{D. Variance Reduction}
+\begin{itemize}
+  \item \textbf{Antithetic}: use $U$ and $1-U$:
+  \[
+    \hat I=\frac12\big(f(U)+f(1-U)\big),\quad
+    \Var(\hat I)=\tfrac14\big(\Var f(U)+\Var f(1-U)+2\Cov(\cdot)\big).
+  \]
+  \item \textbf{Control variate} (single): $Y^{(c)}=Y-\beta(Z-\E[Z])$,
+  \[
+    \beta^\star=\Cov(Y,Z)/\Var(Z),\quad \Var(Y^{(c)}_{\beta^\star})=\Var(Y)(1-\rho^2).
+  \]
+  \item \textbf{Control variate} (vector): $Z\in\R^k$: $\beta^\star=\Sigma_{ZZ}^{-1}\Sigma_{ZY}$.
+  \item \textbf{Stratification}: $\hat m=\sum_h p_h \bar Y_h$, $m_h\propto p_h\sigma_h$.
+  \item \textbf{Importance sampling}: $m=\E_P[\varphi(X)]=\E_Q[\varphi(X)L]$, $L=dP/dQ$.
+  \begin{itemize}
+    \item ``zero-variance'' (if $\varphi\ge0$): $q^\star(x)\propto \varphi(x)p(x)$.
+    \item exponential tilt $q_\theta \propto e^{\theta^\top T(x)}p(x)$: choose $\theta$ to reduce $\Var(\varphi L)$.
+  \end{itemize}
+  \item \textbf{CRN}: couple $f$ and $g$ with same random input to increase correlation in differences.
+  \item \textbf{Cross-entropy}: parametric $q_\theta$, update $\theta$ via KL minimization to elite/target distribution.
+\end{itemize}
+
+\section*{E. QMC}
+\begin{itemize}
+  \item Integral $I=\int_{[0,1]^d} f(u)\,du$, QMC $I_n=\frac1n\sum_{k=1}^n f(\xi_k)$.
+  \item \textbf{Star discrepancy}:
+  \[
+    D_n^\star(\xi)=\sup_{v\in[0,1]^d}\Big|\frac1n\sum_{k=1}^n \1_{\xi_k\in[0,v]}-\prod_{i=1}^d v_i\Big|.
+  \]
+  \item \textbf{Koksma--Hlawka} (repo Prop 4.3): $|I_n-I|\le V(f)\,D_n^\star(\xi)$.
+  \item Typical low-discrepancy: $D_n^\star=O(n^{-1}(\log n)^d)$.
+\end{itemize}
+
+\section*{F. Randomized QMC (RQMC)}
+\begin{itemize}
+  \item \textbf{Random shift} (repo Prop 4.7): $U\sim U([0,1]^d)$, $\tilde\xi_k=\{U+\xi_k\}$.
+  \item Unbiased: $\E\big[\frac1n\sum f(\tilde\xi_k)\big]=\int f$.
+  \item Outer MC: $\hat I=\frac1M\sum_{m=1}^M I_n(U_m)$,
+  $\sqrt M(\hat I-I)\dto \N(0,\sigma_n^2)$, $\sigma_n^2=\Var(I_n(U))$.
+  \item If finite variation: $\sigma_n^2 \lesssim D_n^{\star 2}=O(n^{-2}(\log n)^{2d})$.
+\end{itemize}
+
+\section*{G. SDE simulation}
+\begin{itemize}
+  \item SDE: $dX_t=b(t,X_t)\,dt+\sigma(t,X_t)\,dW_t$.
+  \item \textbf{Euler--Maruyama}: $t_k=kT/n$, $\Delta W_k\sim \N(0,\Delta t)$,
+  \[
+    \bar X_{t_{k+1}}=\bar X_{t_k}+b(t_k,\bar X_{t_k})\Delta t+\sigma(t_k,\bar X_{t_k})\Delta W_k.
+  \]
+  \item \textbf{Strong error} (repo Thm 7.2): Lipschitz + time-H\"older $(HT^\beta)$:
+  $\|\sup_{t\le T}|X_t-\bar X_t|\|_{L^p}=O(n^{-(\frac12\wedge \beta)})$.
+  \item \textbf{Milstein} (1D): $\bar X_{k+1}=\bar X_k+b\Delta t+\sigma\Delta W+\tfrac12\sigma\sigma'((\Delta W)^2-\Delta t)$.
+  \item \textbf{Weak expansion} (repo Thm 7.8 Talay--Tubaro):
+  $\E[f(X_T)]-\E[f(\bar X_T)]=\sum_{j=1}^R c_j n^{-j}+O(n^{-(R+1)})$.
+  \item \textbf{Bias/variance}: $\mathrm{MSE}\approx \mathrm{Bias}(n)^2+\Var(f(\bar X_T))/M$.
+  \item \textbf{Richardson--Romberg}: if bias $\sim c_1n^{-1}+c_2n^{-2}+\cdots$ then
+  \[
+    I_{\mathrm{RR}}=2\,\E[f(\bar X_T^{(2n)})]-\E[f(\bar X_T^{(n)})]\quad\Rightarrow\quad O(n^{-2})\ \text{bias}
+  \]
+  (use consistent coupling of increments).
+\end{itemize}
+
+\section*{H. Greeks}
+\begin{itemize}
+  \item Premium: $V(\theta)=\E[\varphi(X_T^\theta)]$.
+  \item \textbf{Pathwise (PW)} (repo Thm 2.1): if interchange valid,
+  $\partial_\theta V(\theta)=\E[\partial_\theta(\varphi(X_T^\theta))]$; often
+  $\partial_\theta V=\E[\varphi'(X_T^\theta)\,\partial_\theta X_T^\theta]$.
+  \item \textbf{Tangent process}: $Y_t=\partial_\theta X_t^\theta$ solves linearized SDE; use PW.
+  \item \textbf{LRM / score}: density $p_\theta$:
+  $\partial_\theta V(\theta)=\E_\theta[\varphi(X)\,\partial_\theta\log p_\theta(X)]$.
+  \item \textbf{Hybrid}: PW for smooth parts; LRM / Bismut-type weights for kinks/indicators.
+  \item \textbf{Bismut formula} (repo Thm 9.2): represent $\E[f'(X_T^x)]$ as $\E[f(X_T^x)\times(\text{stochastic weight})]$.
+\end{itemize}
+
+\section*{I. Proof-idea extraction (repo)}
+\begin{itemize}
+  \item \textbf{Thm 1.2 (Fundamental simulation)}:
+  \begin{itemize}
+    \item statement: $E$ Polish $\Rightarrow \exists$ Borel $\Phi:[0,1]\to E$ s.t. $P_X=\lambda\circ\Phi^{-1}$; $X \overset d= \Phi(U)$
+    \item trick: measurable transport / Skorokhod ``brick''
+    \item skeleton: construct $\Phi$ pushing Lebesgue to $P_X$
+  \end{itemize}
+  \item \textbf{Prop 1.1 (Inverse CDF)}: $\{F^{-1}(U)\le x\}=\{U\le F(x)\}$.
+  \item \textbf{Thm 2.1 (Differentiate under $\E$)}: dominated convergence on difference quotients.
+  \item \textbf{Thm 3.2 (Adaptive CV)}: martingale increments + bracket + Slutsky + Kronecker.
+  \item \textbf{Thm 4.1 (Glivenko--Cantelli)}: separability of $C([0,1]^d)$ + dense countable set.
+  \item \textbf{Prop 4.3 (Koksma--Hlawka)}: signed measure error + Fubini + discrepancy bound.
+  \item \textbf{Thm 4.2 (Pro\"inov)}: box mesh + modulus of continuity tied to discrepancy.
+  \item \textbf{Prop 4.7 (Random shift)}: Weyl / Fourier criterion.
+  \item \textbf{Thm 7.2 (Strong Euler rate)}: BDG + Gr\"onwall + moment bounds.
+  \item \textbf{Thm 7.8 (Talay--Tubaro)}: PDE generator + telescoping sum + It\^o--Taylor.
+  \item \textbf{Thm 9.2 (Bismut)}: Girsanov shift + differentiate at $\varepsilon=0$ + tangent process.
+\end{itemize}
+
+\section*{J. Exercise-pattern library (repo)}
+\begin{itemize}
+  \item Inverse-transform: event identity $\Rightarrow$ cdf; pitfalls: atoms; left/right inverse.
+  \item Accept--reject: conditional law under acceptance; $\Pbb(\mathrm{acc})=1/c$; pitfalls: support mismatch.
+  \item MC CI sizing: CLT CI; solve $M$; pitfalls: heavy tails; dependence.
+  \item Differentiate-under-$\E$ (Greeks): verify domination; use Thm 2.1; kinks $\Rightarrow$ LRM/Bismut.
+  \item Control variate: minimize quadratic in $\beta$; $\beta^\star=\Cov/\Var$; variance factor $1-\rho^2$.
+  \item QMC discrepancy: KH + $D_n^\star$ rate; pitfalls: $f$ not bounded variation; wrong dimension.
+  \item RQMC: random shift unbiased; outer CLT; variance bound via discrepancy.
+  \item Euler error: BDG+Gr\"onwall; $L^p\Rightarrow$ a.s. via Borel--Cantelli.
+  \item Richardson--Romberg: cancel leading bias via weights; enforce consistent increment coupling.
+\end{itemize}
+
+\section*{K. Exam reflex checklist}
+\begin{itemize}
+  \item Plain i.i.d.: MC + CLT CI; add VR if variance high (antithetic / CV / strat / IS).
+  \item Integral on $[0,1]^d$: if finite-variation/smooth + moderate $d$: QMC; if need CI: RQMC (random shift).
+  \item SDE pricing: Euler weak order $1$; reduce bias via Richardson--Romberg; allocate $(n,M)$ via MSE.
+  \item Greeks: smooth payoff: PW + tangent; kink/indicator: LRM or Bismut/Malliavin weight.
+\end{itemize}
+
+\end{multicols}
+\end{document}
+
